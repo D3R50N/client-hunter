@@ -100,7 +100,7 @@ export function SidebarFilters({
   onReset,
 }: SidebarFiltersProps) {
   return (
-    <aside className="w-full lg:w-60 shrink-0 space-y-3">
+    <aside className="w-full lg:w-60 shrink-0 space-y-3 sticky top-0 self-start max-h-screen overflow-y-auto scrollbar-none">
       <div className="flex items-center justify-between px-1">
         <h2 className="text-sm font-bold text-slate-900">Filtres</h2>
         <button
