@@ -99,10 +99,25 @@ export function SidebarFilters({
   onToggleNoSub,
   onReset,
 }: SidebarFiltersProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   return (
-    <aside className="w-full lg:w-60 shrink-0 space-y-3 sticky top-0 self-start max-h-screen overflow-y-auto scrollbar-none">
+    <aside className="order-2 lg:order-1 w-full lg:w-60 shrink-0 space-y-3 lg:sticky lg:top-0 lg:self-start lg:max-h-full lg:overflow-y-auto scrollbar-none">
       <div className="flex items-center justify-between px-1">
-        <h2 className="text-sm font-bold text-slate-900">Filtres</h2>
+        <button
+          type="button"
+          onClick={() => setMobileOpen((v) => !v)}
+          className="flex items-center gap-1.5 text-sm font-bold text-slate-900 lg:pointer-events-none"
+        >
+          <span>Filtres</span>
+          <span className="lg:hidden text-slate-500">
+            {mobileOpen ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </span>
+        </button>
         <button
           onClick={onReset}
           className="text-xs font-medium text-[#6344F5] hover:underline"
@@ -111,7 +126,11 @@ export function SidebarFilters({
         </button>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
+      <div
+        className={`${
+          mobileOpen ? 'block' : 'hidden'
+        } lg:block bg-white rounded-xl border border-slate-200/80 p-4 space-y-3`}
+      >
         {/* Sort By */}
         <div className="pb-1">
           <div className="text-xs font-semibold text-slate-800 mb-2">

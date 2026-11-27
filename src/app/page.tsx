@@ -323,7 +323,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="h-screen bg-[#F6F6FB] flex flex-col text-slate-900 overflow-hidden">
+    <div className="min-h-screen lg:h-screen bg-[#F6F6FB] flex flex-col text-slate-900 lg:overflow-hidden">
       <Header
         onScan={handleTriggerScan}
         isScanning={isScanning}
@@ -340,7 +340,7 @@ export default function DashboardPage() {
         }}
       />
 
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-5 min-h-0 overflow-hidden" style={{height: 'calc(100vh - 5rem)'}}>
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-5 lg:min-h-0 lg:overflow-hidden">
         {/* Notification Banner */}
         {scanNotification && (
           <div
@@ -375,7 +375,7 @@ export default function DashboardPage() {
         />
 
         {/* 3-Column Dashboard Layout */}
-        <div className="flex flex-col lg:flex-row items-start gap-5 flex-1 min-h-0 overflow-hidden">
+        <div className="flex flex-col lg:flex-row items-start gap-5 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
           {/* Left Filters Sidebar */}
           <SidebarFilters
             sortBy={sortBy}
@@ -394,7 +394,7 @@ export default function DashboardPage() {
           />
 
           {/* Center Results Area */}
-          <section className="flex-1 min-w-0 w-full space-y-4 overflow-y-auto h-full pr-1">
+          <section className="order-3 lg:order-2 flex-1 min-w-0 w-full space-y-4 lg:overflow-y-auto lg:h-full lg:pr-1">
             {/* Sub-header: Showing Result + Sort + Grid/List toggle */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-sm text-slate-600">
