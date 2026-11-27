@@ -1,17 +1,18 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { DashboardStats, PlatformId, DevCategory } from '@/lib/types';
 import {
   User,
-  MapPin,
-  Briefcase,
   ChevronRight,
   Globe,
   Code2,
   Smartphone,
   Server,
   Layers,
+  Briefcase,
+  Plus,
+  X,
 } from 'lucide-react';
 
 interface RightSidebarProps {
@@ -20,11 +21,56 @@ interface RightSidebarProps {
   onSelectCategory: (c: DevCategory) => void;
 }
 
-export function RightSidebar({
-  stats,
-  onSelectPlatform,
-  onSelectCategory,
-}: RightSidebarProps) {
+const LS_SKILLS_KEY = 'jobfind_skills';
+
+function loadSkills(): string[] {
+  if (typeof window === 'undefined') return ['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript'];
+  try {
+    const raw = localStorage.getItem(LS_SKILLS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return ['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript'];
+}
+
+function saveSkills(skills: string[]) {
+  try {
+    localStorage.setItem(LS_SKILLS_KEY, JSON.stringify(skills));
+  } catch {}
+}
+
+export function RightSidebar({ stats, onSelectPlatform, onSelectCategory }: RightSidebarProps) {
+  const [skills, setSkills] = useState<string[]>([]);
+  const [inputValue, setInputValue] = useState('');
+  const [editing, setEditing] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setSkills(loadSkills());
+  }, []);
+
+  const addSkill = () => {
+    const val = inputValue.trim();
+    if (!val || skills.includes(val)) return;
+    const updated = [...skills, val];
+    setSkills(updated);
+    saveSkills(updated);
+    setInputValue('');
+  };
+
+  const removeSkill = (skill: string) => {
+    const updated = skills.filter((s) => s !== skill);
+    setSkills(updated);
+    saveSkills(updated);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') addSkill();
+    if (e.key === 'Escape') {
+      setEditing(false);
+      setInputValue('');
+    }
+  };
+
   const platforms: Array<{
     id: PlatformId;
     name: string;
@@ -60,7 +106,7 @@ export function RightSidebar({
     {
       id: 'meteojob',
       name: 'Meteojob',
-      subtitle: 'Offres Tech France',
+      subtitle: 'Offres Tech',
       count: stats.platformCounts.meteojob || 0,
       icon: Server,
       iconBg: 'bg-violet-50 text-violet-600',
@@ -75,23 +121,12 @@ export function RightSidebar({
     },
   ];
 
-  const topSkills: Array<{ label: string; cat: DevCategory }> = [
-    { label: 'Flutter', cat: 'flutter' },
-    { label: 'Dart', cat: 'flutter' },
-    { label: 'Mobile', cat: 'mobile' },
-    { label: 'React', cat: 'web' },
-    { label: 'Next.js', cat: 'web' },
-    { label: 'Node.js', cat: 'api' },
-    { label: 'API REST', cat: 'api' },
-    { label: 'TypeScript', cat: 'web' },
-  ];
-
   return (
     <aside className="w-full xl:w-72 shrink-0 space-y-4">
-      {/* Top Card: Profile & Résumé */}
+      {/* Profile & Skills card */}
       <div className="bg-white rounded-xl border border-slate-200/80 p-5 space-y-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">Profil &amp; Stats</h2>
+          <h2 className="text-sm font-bold text-slate-900">Profil &amp; Compétences</h2>
         </div>
 
         <div className="flex items-center gap-3">
@@ -99,17 +134,11 @@ export function RightSidebar({
             <User className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-bold text-slate-900 truncate">
-              Développeur DevScout
-            </div>
+            <div className="text-sm font-bold text-slate-900 truncate">Développeur DevScout</div>
             <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
               <span className="inline-flex items-center gap-1">
                 <Smartphone className="h-3 w-3" />
                 Flutter &amp; Web
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3 w-3" />
-                France
               </span>
             </div>
             <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded text-[11px] font-medium bg-[#E8F8EE] text-[#16A34A]">
@@ -118,78 +147,127 @@ export function RightSidebar({
           </div>
         </div>
 
+        {/* Editable skills */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-xs font-bold text-[#6344F5]">Mes compétences</h3>
+            <button
+              onClick={() => {
+                setEditing((v) => !v);
+                if (!editing) setTimeout(() => inputRef.current?.focus(), 50);
+              }}
+              className="text-[11px] text-slate-500 hover:text-[#6344F5] transition font-medium"
+            >
+              {editing ? 'Fermer' : 'Modifier'}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {skills.map((skill) => (
+              <span
+                key={skill}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#F3F4F8] text-[11px] font-medium text-slate-600 group"
+              >
+                {skill}
+                {editing && (
+                  <button
+                    onClick={() => removeSkill(skill)}
+                    className="ml-0.5 text-slate-400 hover:text-red-500 transition"
+                    aria-label={`Supprimer ${skill}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </span>
+            ))}
+
+            {editing && (
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded border border-dashed border-slate-300 bg-slate-50 text-[11px]">
+                <input
+                  ref={inputRef}
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Ajouter..."
+                  className="w-20 bg-transparent outline-none text-slate-700 placeholder:text-slate-400"
+                />
+                <button
+                  onClick={addSkill}
+                  className="text-[#6344F5] hover:text-[#5235D6] transition"
+                  aria-label="Ajouter compétence"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+
+            {skills.length === 0 && !editing && (
+              <span className="text-[11px] text-slate-400">Aucune compétence. Cliquez sur Modifier.</span>
+            )}
+          </div>
+        </div>
+
         {/* Résumé par spécialité */}
         <div>
-          <h3 className="text-xs font-bold text-[#6344F5] mb-2.5">
-            Offres par Spécialité
-          </h3>
+          <h3 className="text-xs font-bold text-[#6344F5] mb-2.5">Offres par Spécialité</h3>
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between text-xs">
+            <button
+              onClick={() => onSelectCategory('flutter')}
+              className="w-full flex items-center justify-between text-xs hover:bg-slate-50 rounded-lg px-1 py-0.5 transition"
+            >
               <div className="flex items-center gap-2.5">
                 <div className="h-7 w-7 rounded-md bg-[#F2EFFE] text-[#6344F5] flex items-center justify-center">
                   <Smartphone className="h-3.5 w-3.5" />
                 </div>
-                <div>
+                <div className="text-left">
                   <div className="font-semibold text-slate-800">Mobile Flutter</div>
                   <div className="text-[11px] text-slate-400">Prioritaire</div>
                 </div>
               </div>
               <span className="font-semibold text-slate-700">{stats.flutterJobs}</span>
-            </div>
+            </button>
 
-            <div className="flex items-center justify-between text-xs">
+            <button
+              onClick={() => onSelectCategory('web')}
+              className="w-full flex items-center justify-between text-xs hover:bg-slate-50 rounded-lg px-1 py-0.5 transition"
+            >
               <div className="flex items-center gap-2.5">
                 <div className="h-7 w-7 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <Code2 className="h-3.5 w-3.5" />
                 </div>
-                <div>
+                <div className="text-left">
                   <div className="font-semibold text-slate-800">Web Dev</div>
                   <div className="text-[11px] text-slate-400">Frontend &amp; Fullstack</div>
                 </div>
               </div>
               <span className="font-semibold text-slate-700">{stats.webJobs}</span>
-            </div>
+            </button>
 
-            <div className="flex items-center justify-between text-xs">
+            <button
+              onClick={() => onSelectCategory('api')}
+              className="w-full flex items-center justify-between text-xs hover:bg-slate-50 rounded-lg px-1 py-0.5 transition"
+            >
               <div className="flex items-center gap-2.5">
                 <div className="h-7 w-7 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center">
                   <Server className="h-3.5 w-3.5" />
                 </div>
-                <div>
+                <div className="text-left">
                   <div className="font-semibold text-slate-800">API &amp; Backend</div>
                   <div className="text-[11px] text-slate-400">REST, Node, Python</div>
                 </div>
               </div>
               <span className="font-semibold text-slate-700">{stats.apiJobs}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Top Skills */}
-        <div>
-          <h3 className="text-xs font-bold text-[#6344F5] mb-2">
-            Compétences Ciblées
-          </h3>
-          <div className="flex flex-wrap gap-1.5">
-            {topSkills.map((skill) => (
-              <button
-                key={skill.label}
-                onClick={() => onSelectCategory(skill.cat)}
-                className="px-2.5 py-1 rounded bg-[#F3F4F8] hover:bg-[#F2EFFE] hover:text-[#6344F5] text-[11px] font-medium text-slate-600 transition"
-              >
-                {skill.label}
-              </button>
-            ))}
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Bottom Card: French Sources (like Job Fair card) */}
+      {/* Sources card */}
       <div className="bg-white rounded-xl border border-slate-200/80 p-5 space-y-3.5">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">Sites Français</h2>
+          <h2 className="text-sm font-bold text-slate-900">Sites</h2>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            Cliquez sur une source pour filtrer les offres récentes
+            Cliquez sur une source pour filtrer les offres
           </p>
         </div>
 
@@ -203,9 +281,7 @@ export function RightSidebar({
                 className="w-full flex items-center justify-between gap-2.5 p-1.5 -mx-1.5 rounded-lg hover:bg-slate-50 transition text-left group"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${p.iconBg}`}
-                  >
+                  <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${p.iconBg}`}>
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">

@@ -15,6 +15,7 @@ export async function runScraping(options: ScanOptions = {}): Promise<{
   results: ScanResult[];
   totalScraped: number;
   totalNew: number;
+  jobs: JobOffer[];
 }> {
   const selectedPlatforms = options.platforms || [
     'codeur',
@@ -117,5 +118,6 @@ export async function runScraping(options: ScanOptions = {}): Promise<{
     results: scanResults,
     totalScraped: allScrapedJobs.length,
     totalNew: added,
+    jobs: allScrapedJobs,
   };
 }

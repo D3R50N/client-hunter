@@ -8,6 +8,7 @@ import { SidebarFilters } from '@/components/SidebarFilters';
 import { JobCard } from '@/components/JobCard';
 import { RightSidebar } from '@/components/RightSidebar';
 import { JobDetailModal } from '@/components/JobDetailModal';
+import { lsGetJobs, lsUpsertJobs, lsUpdateJobStatus } from '@/lib/clientStore';
 import {
   RefreshCw,
   Code2,
@@ -62,40 +63,41 @@ export default function DashboardPage() {
   // Selected job for modal
   const [selectedJob, setSelectedJob] = useState<JobOffer | null>(null);
 
-  const fetchJobs = useCallback(async () => {
-    try {
-      const res = await fetch('/api/jobs');
-      if (res.ok) {
-        const data = await res.json();
-        setJobs(data.jobs || []);
-      }
-    } catch (err) {
-      console.error('Failed to load jobs', err);
+  const computeStats = useCallback((jobList: JobOffer[]): DashboardStats => {
+    const platformCounts: Record<PlatformId, number> = {
+      codeur: 0, freework: 0, hellowork: 0, meteojob: 0, works404: 0,
+    };
+    let newJobs = 0, flutterJobs = 0, mobileJobs = 0, webJobs = 0;
+    let apiJobs = 0, appliedJobs = 0, bookmarkedJobs = 0, remoteJobs = 0;
+    for (const job of jobList) {
+      if (job.platform in platformCounts) platformCounts[job.platform as PlatformId]++;
+      if (job.category === 'flutter') flutterJobs++;
+      if (job.category === 'mobile') mobileJobs++;
+      if (job.category === 'web') webJobs++;
+      if (job.category === 'api') apiJobs++;
+      if (job.status === 'new') newJobs++;
+      if (job.status === 'applied') appliedJobs++;
+      if (job.status === 'bookmarked') bookmarkedJobs++;
+      if (job.isRemote) remoteJobs++;
     }
+    return {
+      totalJobs: jobList.length, newJobs, flutterJobs, mobileJobs, webJobs,
+      apiJobs, appliedJobs, bookmarkedJobs, remoteJobs, lastScanAt: null, platformCounts,
+    };
   }, []);
 
-  const fetchStats = useCallback(async () => {
-    try {
-      const res = await fetch('/api/stats');
-      if (res.ok) {
-        const data = await res.json();
-        if (data.stats) {
-          setStats(data.stats);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load stats', err);
-    }
-  }, []);
+  const loadFromLocalStorage = useCallback(() => {
+    const stored = lsGetJobs();
+    setJobs(stored);
+    setStats(computeStats(stored));
+  }, [computeStats]);
 
   useEffect(() => {
-    async function init() {
-      setIsLoading(true);
-      await Promise.all([fetchJobs(), fetchStats()]);
-      setIsLoading(false);
-    }
-    init();
-  }, [fetchJobs, fetchStats]);
+    setIsLoading(true);
+    // Load from localStorage first (instant)
+    loadFromLocalStorage();
+    setIsLoading(false);
+  }, [loadFromLocalStorage]);
 
   const handleTriggerScan = async () => {
     setIsScanning(true);
@@ -107,49 +109,46 @@ export default function DashboardPage() {
         body: JSON.stringify({ query: searchQuery }),
       });
 
-      if (!res.ok) {
-        throw new Error('Erreur lors du scan');
-      }
+      if (!res.ok) throw new Error('Erreur lors du scan');
 
       const data = await res.json();
-      await Promise.all([fetchJobs(), fetchStats()]);
 
-      setScanNotification({
-        type: 'success',
-        message: `Scan terminé sur 5 sites français : ${data.totalScraped} offres récentes (+${data.totalNew} nouvelles)`,
-      });
+      // Sync fresh jobs into localStorage
+      if (data.jobs && Array.isArray(data.jobs)) {
+        const { added } = lsUpsertJobs(data.jobs);
+        loadFromLocalStorage();
+        setScanNotification({
+          type: 'success',
+          message: `Scan terminé sur 5 sites : ${data.jobs.length} offres récentes (+${added} nouvelles)`,
+        });
+      } else {
+        setScanNotification({
+          type: 'success',
+          message: `Scan terminé sur 5 sites : ${data.totalScraped ?? 0} offres récentes (+${data.totalNew ?? 0} nouvelles)`,
+        });
+        loadFromLocalStorage();
+      }
 
-      setTimeout(() => {
-        setScanNotification(null);
-      }, 5000);
+      setTimeout(() => setScanNotification(null), 5000);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erreur réseau';
-      setScanNotification({
-        type: 'error',
-        message: `Échec du scan : ${msg}`,
-      });
+      setScanNotification({ type: 'error', message: `Échec du scan : ${msg}` });
     } finally {
       setIsScanning(false);
     }
   };
 
-  const handleStatusChange = async (id: string, newStatus: JobStatus) => {
-    setJobs((prev) =>
-      prev.map((j) => (j.id === id ? { ...j, status: newStatus } : j))
-    );
+  const handleStatusChange = (id: string, newStatus: JobStatus) => {
+    // Update localStorage immediately
+    lsUpdateJobStatus(id, newStatus);
+    // Update local React state
+    setJobs((prev) => {
+      const updated = prev.map((j) => (j.id === id ? { ...j, status: newStatus } : j));
+      setStats(computeStats(updated));
+      return updated;
+    });
     if (selectedJob && selectedJob.id === id) {
       setSelectedJob((prev) => (prev ? { ...prev, status: newStatus } : null));
-    }
-
-    try {
-      await fetch('/api/jobs', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, status: newStatus }),
-      });
-      fetchStats();
-    } catch (err) {
-      console.error('Failed to update job status', err);
     }
   };
 
@@ -313,7 +312,7 @@ export default function DashboardPage() {
                 <span className="font-semibold text-[#6344F5]">
                   {categoryLabelMap[selectedCategory]}
                 </span>{' '}
-                en <span className="font-semibold text-[#6344F5]">France</span>
+                sur les <span className="font-semibold text-[#6344F5]">sites</span>
               </div>
 
               <div className="flex items-center gap-2 self-end sm:self-auto">
@@ -360,7 +359,7 @@ export default function DashboardPage() {
             {isLoading ? (
               <div className="py-20 bg-white rounded-xl border border-slate-200/80 flex flex-col items-center justify-center text-slate-400">
                 <RefreshCw className="h-7 w-7 animate-spin mb-3 text-[#6344F5]" />
-                <p className="text-sm">Chargement des offres françaises...</p>
+                <p className="text-sm">Chargement des offres...</p>
               </div>
             ) : filteredJobs.length === 0 ? (
               <div className="py-16 bg-white border border-slate-200/80 rounded-xl text-center p-8 space-y-4">
