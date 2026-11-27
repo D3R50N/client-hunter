@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { DashboardStats, PlatformId, DevCategory } from '@/lib/types';
+import { ExternalUserInfo } from '@/lib/verifyKey';
 import {
   User,
   ChevronRight,
@@ -12,6 +13,7 @@ import {
   Layers,
   Briefcase,
   Check,
+  KeyRound,
 } from 'lucide-react';
 
 interface RightSidebarProps {
@@ -20,6 +22,8 @@ interface RightSidebarProps {
   onSelectCategory: (c: DevCategory) => void;
   preferredCategories: DevCategory[];
   onPreferredCategoriesChange: (cats: DevCategory[]) => void;
+  userInfo: ExternalUserInfo | null;
+  onOpenApiKeyModal: () => void;
 }
 
 const LS_PREF_CATS_KEY = 'jobfind_pref_categories';
@@ -50,6 +54,8 @@ export function RightSidebar({
   onSelectCategory,
   preferredCategories,
   onPreferredCategoriesChange,
+  userInfo,
+  onOpenApiKeyModal,
 }: RightSidebarProps) {
   const [editing, setEditing] = useState(false);
 
@@ -97,11 +103,34 @@ export function RightSidebar({
           <div className="h-12 w-12 rounded-full bg-[#F2EFFE] text-[#6344F5] flex items-center justify-center shrink-0">
             <User className="h-6 w-6" />
           </div>
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-slate-900 truncate">Développeur DevScout</div>
-            <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded text-[11px] font-medium bg-[#E8F8EE] text-[#16A34A]">
-              Disponible
-            </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold text-slate-900 truncate">
+              {userInfo?.name || 'Client Hunter'}
+            </div>
+            {userInfo?.email && (
+              <div className="text-[11px] text-slate-400 truncate">
+                {userInfo.email}
+              </div>
+            )}
+            <div className="flex items-center gap-2 mt-1.5">
+              {userInfo?.eligible && userInfo?.tool === 'CLIENT_HUNTER' ? (
+                <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-medium bg-[#E8F8EE] text-[#16A34A]">
+                  Autorisé
+                </span>
+              ) : (
+                <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-600">
+                  Non autorisé
+                </span>
+              )}
+              <button
+                onClick={onOpenApiKeyModal}
+                title="Configurer la clé API"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 hover:bg-[#F2EFFE] text-slate-600 hover:text-[#6344F5] transition"
+              >
+                <KeyRound className="h-3 w-3" />
+                Clé API
+              </button>
+            </div>
           </div>
         </div>
 

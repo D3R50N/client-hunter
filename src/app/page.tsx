@@ -8,7 +8,19 @@ import { SidebarFilters } from '@/components/SidebarFilters';
 import { JobCard } from '@/components/JobCard';
 import { RightSidebar, loadPreferredCategories } from '@/components/RightSidebar';
 import { JobDetailModal } from '@/components/JobDetailModal';
-import { lsGetJobs, lsUpsertJobs, lsUpdateJobStatus, lsGetLastScanAt, lsSetLastScanAt } from '@/lib/clientStore';
+import { ApiKeyModal } from '@/components/ApiKeyModal';
+import {
+  lsGetJobs,
+  lsUpsertJobs,
+  lsUpdateJobStatus,
+  lsGetLastScanAt,
+  lsSetLastScanAt,
+  lsGetApiKey,
+  lsSetApiKey,
+  lsGetUserInfo,
+  lsSetUserInfo,
+} from '@/lib/clientStore';
+import { verifyExternalApiKey, ExternalUserInfo } from '@/lib/verifyKey';
 import {
   RefreshCw,
   Code2,
@@ -21,6 +33,12 @@ import {
 export default function DashboardPage() {
   const [jobs, setJobs] = useState<JobOffer[]>([]);
   const [preferredCategories, setPreferredCategories] = useState<DevCategory[]>([]);
+  const [userInfo, setUserInfo] = useState<ExternalUserInfo | null>(null);
+  const [apiKeyModalOpen, setApiKeyModalOpen] = useState(false);
+  const [apiKeyModalMode, setApiKeyModalMode] = useState<'prompt' | 'blocked'>('prompt');
+  const [apiKeyError, setApiKeyError] = useState<string | null>(null);
+  const [isVerifyingKey, setIsVerifyingKey] = useState(false);
+  const [pendingScanAfterKey, setPendingScanAfterKey] = useState(false);
   const [stats, setStats] = useState<DashboardStats>({
     totalJobs: 0,
     newJobs: 0,
@@ -97,10 +115,11 @@ export default function DashboardPage() {
     setIsLoading(true);
     loadFromLocalStorage();
     setPreferredCategories(loadPreferredCategories());
+    setUserInfo(lsGetUserInfo());
     setIsLoading(false);
   }, [loadFromLocalStorage]);
 
-  const handleTriggerScan = async () => {
+  const executeScan = async () => {
     setIsScanning(true);
     setScanNotification(null);
     try {
@@ -138,6 +157,72 @@ export default function DashboardPage() {
       setScanNotification({ type: 'error', message: `Échec du scan : ${msg}` });
     } finally {
       setIsScanning(false);
+    }
+  };
+
+  const handleTriggerScan = async () => {
+    const storedKey = lsGetApiKey();
+    if (!storedKey) {
+      setApiKeyError(null);
+      setApiKeyModalMode('prompt');
+      setPendingScanAfterKey(true);
+      setApiKeyModalOpen(true);
+      return;
+    }
+
+    setIsScanning(true);
+    const verification = await verifyExternalApiKey(storedKey);
+    if (!verification.ok || !verification.user) {
+      const fallbackUser: ExternalUserInfo = verification.user || {
+        name: userInfo?.name || 'Client Hunter',
+        email: '',
+        tool: '',
+        eligible: false,
+      };
+      lsSetUserInfo(fallbackUser);
+      setUserInfo(fallbackUser);
+      setIsScanning(false);
+      setApiKeyError(verification.error || "Accès refusé à Client Hunter.");
+      setApiKeyModalMode('blocked');
+      setPendingScanAfterKey(false);
+      setApiKeyModalOpen(true);
+      return;
+    }
+
+    lsSetUserInfo(verification.user);
+    setUserInfo(verification.user);
+    await executeScan();
+  };
+
+  const handleApiKeySubmit = async (enteredKey: string) => {
+    setIsVerifyingKey(true);
+    setApiKeyError(null);
+    lsSetApiKey(enteredKey);
+
+    const verification = await verifyExternalApiKey(enteredKey);
+    setIsVerifyingKey(false);
+
+    if (!verification.ok || !verification.user) {
+      const fallbackUser: ExternalUserInfo = verification.user || {
+        name: userInfo?.name || 'Client Hunter',
+        email: '',
+        tool: '',
+        eligible: false,
+      };
+      lsSetUserInfo(fallbackUser);
+      setUserInfo(fallbackUser);
+      setApiKeyError(verification.error || "Accès refusé à Client Hunter.");
+      setApiKeyModalMode('blocked');
+      return;
+    }
+
+    lsSetUserInfo(verification.user);
+    setUserInfo(verification.user);
+    setApiKeyModalOpen(false);
+
+    if (pendingScanAfterKey) {
+      setPendingScanAfterKey(false);
+      await executeScan();
     }
   };
 
@@ -247,6 +332,12 @@ export default function DashboardPage() {
         onSelectTab={setActiveTab}
         onStatusFilter={setSelectedStatus}
         newCount={stats.newJobs}
+        onOpenApiKeyModal={() => {
+          setApiKeyError(null);
+          setApiKeyModalMode('prompt');
+          setPendingScanAfterKey(false);
+          setApiKeyModalOpen(true);
+        }}
       />
 
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
@@ -418,6 +509,13 @@ export default function DashboardPage() {
             onSelectCategory={setSelectedCategory}
             preferredCategories={preferredCategories}
             onPreferredCategoriesChange={setPreferredCategories}
+            userInfo={userInfo}
+            onOpenApiKeyModal={() => {
+              setApiKeyError(null);
+              setApiKeyModalMode('prompt');
+              setPendingScanAfterKey(false);
+              setApiKeyModalOpen(true);
+            }}
           />
         </div>
       </main>
@@ -427,6 +525,25 @@ export default function DashboardPage() {
         job={selectedJob}
         onClose={() => setSelectedJob(null)}
         onStatusChange={handleStatusChange}
+      />
+
+      {/* API Key & Access Modal */}
+      <ApiKeyModal
+        isOpen={apiKeyModalOpen}
+        mode={apiKeyModalMode}
+        errorMessage={apiKeyError}
+        initialKey={lsGetApiKey() || ''}
+        isVerifying={isVerifyingKey}
+        onSubmit={handleApiKeySubmit}
+        onSwitchToPrompt={() => {
+          setApiKeyError(null);
+          setApiKeyModalMode('prompt');
+          setPendingScanAfterKey(true);
+        }}
+        onClose={() => {
+          setApiKeyModalOpen(false);
+          setPendingScanAfterKey(false);
+        }}
       />
     </div>
   );

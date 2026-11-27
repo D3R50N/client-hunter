@@ -2,14 +2,12 @@
 
 import React from 'react';
 import {
-  Briefcase,
   Home,
   Search,
-  Building2,
   ClipboardCheck,
   Bookmark,
   RefreshCw,
-  Bell,
+  Settings,
   User,
 } from 'lucide-react';
 import { JobStatus } from '@/lib/types';
@@ -22,6 +20,7 @@ interface HeaderProps {
   onSelectTab: (tab: 'jobs' | 'applied' | 'bookmarked') => void;
   onStatusFilter: (status: JobStatus | 'all') => void;
   newCount: number;
+  onOpenApiKeyModal: () => void;
 }
 
 export function Header({
@@ -31,7 +30,7 @@ export function Header({
   activeTab,
   onSelectTab,
   onStatusFilter,
-  newCount,
+  onOpenApiKeyModal,
 }: HeaderProps) {
   const formatLastScan = (dateStr: string | null) => {
     if (!dateStr) return 'Jamais';
@@ -54,15 +53,14 @@ export function Header({
 
   return (
     <header className="bg-white border-b border-slate-200/80 sticky top-0 z-30">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {/* Left: Brand */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="h-9 w-9 rounded-lg bg-[#6344F5] flex items-center justify-center text-white">
-            <Briefcase className="h-5 w-5" />
-          </div>
-          <span className="text-xl font-bold text-[#6344F5] tracking-tight">
-            TalentDev
-          </span>
+        <div className="flex items-center shrink-0">
+          <img
+            src="/logo.png"
+            alt="Client Hunter"
+            className="h-16 w-auto object-contain"
+          />
         </div>
 
         {/* Center: Navigation Links */}
@@ -119,15 +117,15 @@ export function Header({
           </button>
 
           <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
-            <div
-              className="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100"
-              title={`Dernier scan : ${formatLastScan(lastScanAt)}`}
+            <button
+              type="button"
+              onClick={onOpenApiKeyModal}
+              className="p-2 rounded-lg text-slate-500 hover:text-[#6344F5] hover:bg-[#F2EFFE] transition"
+              title="Paramètres — Modifier la clé API"
+              aria-label="Modifier la clé API"
             >
-              <Bell className="h-4 w-4" />
-              {newCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#6344F5]" />
-              )}
-            </div>
+              <Settings className="h-4 w-4" />
+            </button>
             <div className="flex items-center gap-2 pl-1">
               <div className="h-8 w-8 rounded-full bg-[#F2EFFE] text-[#6344F5] flex items-center justify-center">
                 <User className="h-4 w-4" />

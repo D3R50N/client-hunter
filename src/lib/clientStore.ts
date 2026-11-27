@@ -5,10 +5,58 @@
  */
 
 import { JobOffer, JobStatus } from './types';
+import { ExternalUserInfo } from './verifyKey';
 
 const JOBS_KEY = 'jobfind_jobs';
 const FAVS_KEY = 'jobfind_favorites';
 const LAST_SCAN_KEY = 'jobfind_last_scan';
+const API_KEY_STORAGE = 'client_hunter_api_key';
+const USER_INFO_STORAGE = 'client_hunter_user';
+
+// ─── API Key & User Info ─────────────────────────────────────────────────────
+
+export function lsGetApiKey(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(API_KEY_STORAGE);
+  } catch {
+    return null;
+  }
+}
+
+export function lsSetApiKey(apiKey: string): void {
+  try {
+    localStorage.setItem(API_KEY_STORAGE, apiKey.trim());
+  } catch {}
+}
+
+export function lsClearApiKey(): void {
+  try {
+    localStorage.removeItem(API_KEY_STORAGE);
+  } catch {}
+}
+
+export function lsGetUserInfo(): ExternalUserInfo | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(USER_INFO_STORAGE);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function lsSetUserInfo(user: ExternalUserInfo): void {
+  try {
+    localStorage.setItem(USER_INFO_STORAGE, JSON.stringify(user));
+  } catch {}
+}
+
+export function lsClearUserInfo(): void {
+  try {
+    localStorage.removeItem(USER_INFO_STORAGE);
+  } catch {}
+}
 
 // ─── Last Scan ───────────────────────────────────────────────────────────────
 
