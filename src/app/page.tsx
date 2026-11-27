@@ -1,69 +1,429 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { JobOffer, PlatformId, DevCategory, DashboardStats, JobStatus } from '@/lib/types';
+import { Header } from '@/components/Header';
+import { TopSearchBar } from '@/components/TopSearchBar';
+import { SidebarFilters } from '@/components/SidebarFilters';
+import { JobCard } from '@/components/JobCard';
+import { RightSidebar } from '@/components/RightSidebar';
+import { JobDetailModal } from '@/components/JobDetailModal';
+import {
+  RefreshCw,
+  Code2,
+  CheckCircle2,
+  AlertCircle,
+  LayoutGrid,
+  List,
+} from 'lucide-react';
+
+export default function DashboardPage() {
+  const [jobs, setJobs] = useState<JobOffer[]>([]);
+  const [stats, setStats] = useState<DashboardStats>({
+    totalJobs: 0,
+    newJobs: 0,
+    flutterJobs: 0,
+    mobileJobs: 0,
+    webJobs: 0,
+    apiJobs: 0,
+    appliedJobs: 0,
+    bookmarkedJobs: 0,
+    remoteJobs: 0,
+    lastScanAt: null,
+    platformCounts: {
+      codeur: 0,
+      freework: 0,
+      hellowork: 0,
+      meteojob: 0,
+      works404: 0,
+    },
+  });
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanNotification, setScanNotification] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  // Navigation & View state
+  const [activeTab, setActiveTab] = useState<'jobs' | 'applied' | 'bookmarked'>('jobs');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+
+  // Filters & State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<DevCategory>('all');
+  const [selectedPlatform, setSelectedPlatform] = useState<PlatformId | 'all'>('all');
+  const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'all'>('all');
+  const [remoteOnly, setRemoteOnly] = useState(false);
+  const [noSubOnly, setNoSubOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<'date' | 'budget' | 'applicants'>('date');
+
+  // Selected job for modal
+  const [selectedJob, setSelectedJob] = useState<JobOffer | null>(null);
+
+  const fetchJobs = useCallback(async () => {
+    try {
+      const res = await fetch('/api/jobs');
+      if (res.ok) {
+        const data = await res.json();
+        setJobs(data.jobs || []);
+      }
+    } catch (err) {
+      console.error('Failed to load jobs', err);
+    }
+  }, []);
+
+  const fetchStats = useCallback(async () => {
+    try {
+      const res = await fetch('/api/stats');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.stats) {
+          setStats(data.stats);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load stats', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    async function init() {
+      setIsLoading(true);
+      await Promise.all([fetchJobs(), fetchStats()]);
+      setIsLoading(false);
+    }
+    init();
+  }, [fetchJobs, fetchStats]);
+
+  const handleTriggerScan = async () => {
+    setIsScanning(true);
+    setScanNotification(null);
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: searchQuery }),
+      });
+
+      if (!res.ok) {
+        throw new Error('Erreur lors du scan');
+      }
+
+      const data = await res.json();
+      await Promise.all([fetchJobs(), fetchStats()]);
+
+      setScanNotification({
+        type: 'success',
+        message: `Scan terminé sur 5 sites français : ${data.totalScraped} offres récentes (+${data.totalNew} nouvelles)`,
+      });
+
+      setTimeout(() => {
+        setScanNotification(null);
+      }, 5000);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Erreur réseau';
+      setScanNotification({
+        type: 'error',
+        message: `Échec du scan : ${msg}`,
+      });
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const handleStatusChange = async (id: string, newStatus: JobStatus) => {
+    setJobs((prev) =>
+      prev.map((j) => (j.id === id ? { ...j, status: newStatus } : j))
+    );
+    if (selectedJob && selectedJob.id === id) {
+      setSelectedJob((prev) => (prev ? { ...prev, status: newStatus } : null));
+    }
+
+    try {
+      await fetch('/api/jobs', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status: newStatus }),
+      });
+      fetchStats();
+    } catch (err) {
+      console.error('Failed to update job status', err);
+    }
+  };
+
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('all');
+    setSelectedPlatform('all');
+    setSelectedStatus('all');
+    setActiveTab('jobs');
+    setRemoteOnly(false);
+    setNoSubOnly(false);
+    setSortBy('date');
+  };
+
+  const filteredJobs = useMemo(() => {
+    let result = [...jobs];
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(
+        (j) =>
+          j.title.toLowerCase().includes(q) ||
+          j.company.toLowerCase().includes(q) ||
+          j.description.toLowerCase().includes(q) ||
+          j.skills.some((s) => s.toLowerCase().includes(q))
+      );
+    }
+
+    if (selectedCategory !== 'all') {
+      result = result.filter((j) => j.category === selectedCategory);
+    }
+
+    if (selectedPlatform !== 'all') {
+      result = result.filter((j) => j.platform === selectedPlatform);
+    }
+
+    if (selectedStatus !== 'all') {
+      result = result.filter((j) => j.status === selectedStatus);
+    }
+
+    if (remoteOnly) {
+      result = result.filter((j) => j.isRemote);
+    }
+
+    if (noSubOnly) {
+      result = result.filter((j) => !j.requiresSubscription);
+    }
+
+    if (sortBy === 'date') {
+      result.sort(
+        (a, b) =>
+          new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+      );
+    } else if (sortBy === 'budget') {
+      result.sort((a, b) => {
+        const hasA = a.budget && a.budget !== 'Selon devis' ? 1 : 0;
+        const hasB = b.budget && b.budget !== 'Selon devis' ? 1 : 0;
+        return hasB - hasA;
+      });
+    } else if (sortBy === 'applicants') {
+      result.sort(
+        (a, b) => (a.applicantsCount ?? 999) - (b.applicantsCount ?? 999)
+      );
+    }
+
+    return result;
+  }, [
+    jobs,
+    searchQuery,
+    selectedCategory,
+    selectedPlatform,
+    selectedStatus,
+    remoteOnly,
+    noSubOnly,
+    sortBy,
+  ]);
+
+  const categoryLabelMap: Record<DevCategory, string> = {
+    all: 'Flutter, Web & API',
+    flutter: 'Mobile Flutter',
+    mobile: 'Mobile App',
+    web: 'Développement Web',
+    api: 'API & Backend',
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen bg-[#F6F6FB] flex flex-col text-slate-900">
+      <Header
+        onScan={handleTriggerScan}
+        isScanning={isScanning}
+        lastScanAt={stats.lastScanAt}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onStatusFilter={setSelectedStatus}
+        newCount={stats.newJobs}
+      />
+
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+        {/* Notification Banner */}
+        {scanNotification && (
+          <div
+            className={`p-3.5 rounded-xl border flex items-center gap-3 text-sm ${
+              scanNotification.type === 'success'
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : 'bg-red-50 text-red-800 border-red-200'
+            }`}
+          >
+            {scanNotification.type === 'success' ? (
+              <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
+            )}
+            <span className="font-medium">{scanNotification.message}</span>
+          </div>
+        )}
+
+        {/* Top Horizontal Search & Filter Bar */}
+        <TopSearchBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          selectedPlatform={selectedPlatform}
+          onSelectPlatform={setSelectedPlatform}
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          remoteOnly={remoteOnly}
+          onToggleRemote={setRemoteOnly}
+          onReset={handleResetFilters}
+          onScan={handleTriggerScan}
+          isScanning={isScanning}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* 3-Column Dashboard Layout */}
+        <div className="flex flex-col lg:flex-row items-start gap-5">
+          {/* Left Filters Sidebar */}
+          <SidebarFilters
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            selectedPlatform={selectedPlatform}
+            onSelectPlatform={setSelectedPlatform}
+            selectedStatus={selectedStatus}
+            onSelectStatus={setSelectedStatus}
+            remoteOnly={remoteOnly}
+            onToggleRemote={setRemoteOnly}
+            noSubOnly={noSubOnly}
+            onToggleNoSub={setNoSubOnly}
+            onReset={handleResetFilters}
+          />
+
+          {/* Center Results Area */}
+          <section className="flex-1 min-w-0 w-full space-y-4">
+            {/* Sub-header: Showing Result + Sort + Grid/List toggle */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-sm text-slate-600">
+                Résultats :{' '}
+                <span className="font-bold text-[#6344F5]">
+                  {filteredJobs.length}
+                </span>{' '}
+                Offres :{' '}
+                <span className="font-semibold text-[#6344F5]">
+                  {categoryLabelMap[selectedCategory]}
+                </span>{' '}
+                en <span className="font-semibold text-[#6344F5]">France</span>
+              </div>
+
+              <div className="flex items-center gap-2 self-end sm:self-auto">
+                <select
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(e.target.value as 'date' | 'budget' | 'applicants')
+                  }
+                  className="bg-white border border-slate-200/80 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-[#6344F5]"
+                >
+                  <option value="date">Plus récentes</option>
+                  <option value="applicants">Moins de candidats</option>
+                  <option value="budget">Budget / TJM</option>
+                </select>
+
+                <div className="flex items-center bg-white border border-slate-200/80 rounded-lg p-0.5">
+                  <button
+                    onClick={() => setViewMode('grid')}
+                    title="Vue grille"
+                    className={`p-1.5 rounded-md transition ${
+                      viewMode === 'grid'
+                        ? 'bg-[#6344F5] text-white'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => setViewMode('list')}
+                    title="Vue liste"
+                    className={`p-1.5 rounded-md transition ${
+                      viewMode === 'list'
+                        ? 'bg-[#6344F5] text-white'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <List className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Cards Grid / List */}
+            {isLoading ? (
+              <div className="py-20 bg-white rounded-xl border border-slate-200/80 flex flex-col items-center justify-center text-slate-400">
+                <RefreshCw className="h-7 w-7 animate-spin mb-3 text-[#6344F5]" />
+                <p className="text-sm">Chargement des offres françaises...</p>
+              </div>
+            ) : filteredJobs.length === 0 ? (
+              <div className="py-16 bg-white border border-slate-200/80 rounded-xl text-center p-8 space-y-4">
+                <div className="h-12 w-12 rounded-full bg-[#F2EFFE] flex items-center justify-center mx-auto text-[#6344F5]">
+                  <Code2 className="h-6 w-6" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-slate-800">
+                    Aucune offre trouvée
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                    Lancez un scan pour récupérer les dernières offres sur
+                    Codeur.com, Freelance-Info, HelloWork, Meteojob et 404Works.
+                  </p>
+                </div>
+                <button
+                  onClick={handleTriggerScan}
+                  disabled={isScanning}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[#6344F5] hover:bg-[#5235D6] text-white transition"
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 ${isScanning ? 'animate-spin' : ''}`}
+                  />
+                  <span>Lancer le scan</span>
+                </button>
+              </div>
+            ) : (
+              <div
+                className={
+                  viewMode === 'grid'
+                    ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4'
+                    : 'flex flex-col gap-3'
+                }
+              >
+                {filteredJobs.map((job, idx) => (
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    featured={job.category === 'flutter' || idx === 0}
+                    viewMode={viewMode}
+                    onStatusChange={handleStatusChange}
+                    onSelect={setSelectedJob}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Right Sidebar */}
+          <RightSidebar
+            stats={stats}
+            onSelectPlatform={setSelectedPlatform}
+            onSelectCategory={setSelectedCategory}
+          />
         </div>
       </main>
+
+      {/* Full Description Modal */}
+      <JobDetailModal
+        job={selectedJob}
+        onClose={() => setSelectedJob(null)}
+        onStatusChange={handleStatusChange}
+      />
     </div>
   );
 }

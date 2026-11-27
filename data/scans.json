@@ -1,0 +1,42 @@
+[
+  {
+    "platform": "codeur",
+    "platformLabel": "Codeur.com",
+    "scannedAt": "2026-11-27T18:05:08.049Z",
+    "count": 35,
+    "newCount": 35,
+    "status": "success"
+  },
+  {
+    "platform": "freework",
+    "platformLabel": "Freelance-Info",
+    "scannedAt": "2026-11-27T18:05:08.057Z",
+    "count": 14,
+    "newCount": 14,
+    "status": "success"
+  },
+  {
+    "platform": "hellowork",
+    "platformLabel": "HelloWork",
+    "scannedAt": "2026-11-27T18:05:08.061Z",
+    "count": 18,
+    "newCount": 18,
+    "status": "success"
+  },
+  {
+    "platform": "meteojob",
+    "platformLabel": "Meteojob",
+    "scannedAt": "2026-11-27T18:05:08.067Z",
+    "count": 18,
+    "newCount": 18,
+    "status": "success"
+  },
+  {
+    "platform": "works404",
+    "platformLabel": "404Works",
+    "scannedAt": "2026-11-27T18:05:08.071Z",
+    "count": 24,
+    "newCount": 24,
+    "status": "success"
+  }
+]
