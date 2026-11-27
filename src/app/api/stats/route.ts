@@ -1,19 +1,31 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getDashboardStats, getScanHistory } from '@/lib/store';
+import { NextResponse } from 'next/server';
 
-export async function GET(req: NextRequest) {
-  // Read request search params to ensure dynamic execution
-  const { searchParams } = new URL(req.url);
-  searchParams.get('_t');
-
-  const stats = getDashboardStats();
-  const history = getScanHistory();
+// Stats are now computed client-side from localStorage.
+// This endpoint is kept for compatibility but returns empty stats.
+export async function GET() {
   return NextResponse.json(
-    { stats, history: history.slice(0, 5) },
     {
-      headers: {
-        'Cache-Control': 'no-store, max-age=0',
+      stats: {
+        totalJobs: 0,
+        newJobs: 0,
+        flutterJobs: 0,
+        mobileJobs: 0,
+        webJobs: 0,
+        apiJobs: 0,
+        appliedJobs: 0,
+        bookmarkedJobs: 0,
+        remoteJobs: 0,
+        lastScanAt: null,
+        platformCounts: {
+          codeur: 0,
+          freework: 0,
+          hellowork: 0,
+          meteojob: 0,
+          works404: 0,
+        },
       },
-    }
+      history: [],
+    },
+    { headers: { 'Cache-Control': 'no-store' } }
   );
 }

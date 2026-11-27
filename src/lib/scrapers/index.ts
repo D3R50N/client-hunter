@@ -4,7 +4,6 @@ import { scrapeFreeWork } from './freework';
 import { scrapeHelloWork } from './hellowork';
 import { scrapeMeteojob } from './meteojob';
 import { scrapeWorks404 } from './works404';
-import { upsertJobs, recordScanResults } from '../store';
 
 export interface ScanOptions {
   query?: string;
@@ -102,22 +101,10 @@ export async function runScraping(options: ScanOptions = {}): Promise<{
     })
   );
 
-  const { added } = upsertJobs(allScrapedJobs);
-
-  if (allScrapedJobs.length > 0) {
-    for (const r of scanResults) {
-      if (r.count > 0) {
-        r.newCount = Math.round((r.count / allScrapedJobs.length) * added);
-      }
-    }
-  }
-
-  recordScanResults(scanResults);
-
   return {
     results: scanResults,
     totalScraped: allScrapedJobs.length,
-    totalNew: added,
+    totalNew: allScrapedJobs.length,
     jobs: allScrapedJobs,
   };
 }
