@@ -8,6 +8,24 @@ import { JobOffer, JobStatus } from './types';
 
 const JOBS_KEY = 'jobfind_jobs';
 const FAVS_KEY = 'jobfind_favorites';
+const LAST_SCAN_KEY = 'jobfind_last_scan';
+
+// ─── Last Scan ───────────────────────────────────────────────────────────────
+
+export function lsGetLastScanAt(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(LAST_SCAN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function lsSetLastScanAt(iso: string): void {
+  try {
+    localStorage.setItem(LAST_SCAN_KEY, iso);
+  } catch {}
+}
 
 // ─── Jobs ───────────────────────────────────────────────────────────────────
 

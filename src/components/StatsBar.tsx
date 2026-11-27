@@ -28,7 +28,7 @@ export function StatsBar({
     {
       id: 'all',
       label: 'Toutes les offres',
-      sublabel: 'Sites français',
+      sublabel: 'Sites',
       value: stats.totalJobs,
       icon: Layers,
       color: 'text-slate-700',

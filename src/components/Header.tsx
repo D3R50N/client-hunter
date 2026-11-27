@@ -100,10 +100,7 @@ export function Header({
             );
           })}
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-500">
-            <Building2 className="h-4 w-4" />
-            <span>5 Sites FR</span>
-          </div>
+         
         </nav>
 
         {/* Right: Scan button & Profile */}

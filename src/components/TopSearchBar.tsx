@@ -53,7 +53,7 @@ export function TopSearchBar({
           onChange={(e) => onSelectPlatform(e.target.value as PlatformId | 'all')}
           className="w-full bg-transparent text-xs sm:text-sm text-slate-700 focus:outline-none cursor-pointer"
         >
-          <option value="all">Tous les sites (France)</option>
+          <option value="all">Tous les sites</option>
           <option value="codeur">Codeur.com</option>
           <option value="freework">Freelance-Info</option>
           <option value="hellowork">HelloWork</option>

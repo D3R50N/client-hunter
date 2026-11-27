@@ -6,9 +6,9 @@ import { Header } from '@/components/Header';
 import { TopSearchBar } from '@/components/TopSearchBar';
 import { SidebarFilters } from '@/components/SidebarFilters';
 import { JobCard } from '@/components/JobCard';
-import { RightSidebar } from '@/components/RightSidebar';
+import { RightSidebar, loadPreferredCategories } from '@/components/RightSidebar';
 import { JobDetailModal } from '@/components/JobDetailModal';
-import { lsGetJobs, lsUpsertJobs, lsUpdateJobStatus } from '@/lib/clientStore';
+import { lsGetJobs, lsUpsertJobs, lsUpdateJobStatus, lsGetLastScanAt, lsSetLastScanAt } from '@/lib/clientStore';
 import {
   RefreshCw,
   Code2,
@@ -20,6 +20,7 @@ import {
 
 export default function DashboardPage() {
   const [jobs, setJobs] = useState<JobOffer[]>([]);
+  const [preferredCategories, setPreferredCategories] = useState<DevCategory[]>([]);
   const [stats, setStats] = useState<DashboardStats>({
     totalJobs: 0,
     newJobs: 0,
@@ -82,7 +83,7 @@ export default function DashboardPage() {
     }
     return {
       totalJobs: jobList.length, newJobs, flutterJobs, mobileJobs, webJobs,
-      apiJobs, appliedJobs, bookmarkedJobs, remoteJobs, lastScanAt: null, platformCounts,
+      apiJobs, appliedJobs, bookmarkedJobs, remoteJobs, lastScanAt: lsGetLastScanAt(), platformCounts,
     };
   }, []);
 
@@ -94,8 +95,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     setIsLoading(true);
-    // Load from localStorage first (instant)
     loadFromLocalStorage();
+    setPreferredCategories(loadPreferredCategories());
     setIsLoading(false);
   }, [loadFromLocalStorage]);
 
@@ -112,6 +113,8 @@ export default function DashboardPage() {
       if (!res.ok) throw new Error('Erreur lors du scan');
 
       const data = await res.json();
+
+      lsSetLastScanAt(new Date().toISOString());
 
       // Sync fresh jobs into localStorage
       if (data.jobs && Array.isArray(data.jobs)) {
@@ -394,11 +397,11 @@ export default function DashboardPage() {
                     : 'flex flex-col gap-3'
                 }
               >
-                {filteredJobs.map((job, idx) => (
+                {filteredJobs.map((job) => (
                   <JobCard
                     key={job.id}
                     job={job}
-                    featured={job.category === 'flutter' || idx === 0}
+                    featured={preferredCategories.includes(job.category)}
                     viewMode={viewMode}
                     onStatusChange={handleStatusChange}
                     onSelect={setSelectedJob}
@@ -413,6 +416,8 @@ export default function DashboardPage() {
             stats={stats}
             onSelectPlatform={setSelectedPlatform}
             onSelectCategory={setSelectedCategory}
+            preferredCategories={preferredCategories}
+            onPreferredCategoriesChange={setPreferredCategories}
           />
         </div>
       </main>

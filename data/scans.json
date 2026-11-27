@@ -2,6 +2,206 @@
   {
     "platform": "codeur",
     "platformLabel": "Codeur.com",
+    "scannedAt": "2026-11-27T18:39:42.402Z",
+    "count": 35,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "freework",
+    "platformLabel": "Freelance-Info",
+    "scannedAt": "2026-11-27T18:39:42.406Z",
+    "count": 16,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "hellowork",
+    "platformLabel": "HelloWork",
+    "scannedAt": "2026-11-27T18:39:42.408Z",
+    "count": 18,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "meteojob",
+    "platformLabel": "Meteojob",
+    "scannedAt": "2026-11-27T18:39:42.413Z",
+    "count": 18,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "works404",
+    "platformLabel": "404Works",
+    "scannedAt": "2026-11-27T18:39:42.416Z",
+    "count": 24,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "codeur",
+    "platformLabel": "Codeur.com",
+    "scannedAt": "2026-11-27T18:36:18.464Z",
+    "count": 35,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "freework",
+    "platformLabel": "Freelance-Info",
+    "scannedAt": "2026-11-27T18:36:18.472Z",
+    "count": 16,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "hellowork",
+    "platformLabel": "HelloWork",
+    "scannedAt": "2026-11-27T18:36:18.475Z",
+    "count": 18,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "meteojob",
+    "platformLabel": "Meteojob",
+    "scannedAt": "2026-11-27T18:36:18.479Z",
+    "count": 18,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "works404",
+    "platformLabel": "404Works",
+    "scannedAt": "2026-11-27T18:36:18.481Z",
+    "count": 24,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "codeur",
+    "platformLabel": "Codeur.com",
+    "scannedAt": "2026-11-27T18:30:04.617Z",
+    "count": 35,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "freework",
+    "platformLabel": "Freelance-Info",
+    "scannedAt": "2026-11-27T18:30:04.620Z",
+    "count": 16,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "hellowork",
+    "platformLabel": "HelloWork",
+    "scannedAt": "2026-11-27T18:30:04.624Z",
+    "count": 18,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "meteojob",
+    "platformLabel": "Meteojob",
+    "scannedAt": "2026-11-27T18:30:04.626Z",
+    "count": 18,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "works404",
+    "platformLabel": "404Works",
+    "scannedAt": "2026-11-27T18:30:04.628Z",
+    "count": 24,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "codeur",
+    "platformLabel": "Codeur.com",
+    "scannedAt": "2026-11-27T18:19:10.601Z",
+    "count": 35,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "freework",
+    "platformLabel": "Freelance-Info",
+    "scannedAt": "2026-11-27T18:19:10.606Z",
+    "count": 15,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "hellowork",
+    "platformLabel": "HelloWork",
+    "scannedAt": "2026-11-27T18:19:10.635Z",
+    "count": 18,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "meteojob",
+    "platformLabel": "Meteojob",
+    "scannedAt": "2026-11-27T18:19:10.640Z",
+    "count": 18,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "works404",
+    "platformLabel": "404Works",
+    "scannedAt": "2026-11-27T18:19:10.642Z",
+    "count": 24,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "codeur",
+    "platformLabel": "Codeur.com",
+    "scannedAt": "2026-11-27T18:16:41.848Z",
+    "count": 35,
+    "newCount": 1,
+    "status": "success"
+  },
+  {
+    "platform": "freework",
+    "platformLabel": "Freelance-Info",
+    "scannedAt": "2026-11-27T18:16:41.855Z",
+    "count": 15,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "hellowork",
+    "platformLabel": "HelloWork",
+    "scannedAt": "2026-11-27T18:16:41.864Z",
+    "count": 18,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "meteojob",
+    "platformLabel": "Meteojob",
+    "scannedAt": "2026-11-27T18:16:41.867Z",
+    "count": 18,
+    "newCount": 0,
+    "status": "success"
+  },
+  {
+    "platform": "works404",
+    "platformLabel": "404Works",
+    "scannedAt": "2026-11-27T18:16:41.870Z",
+    "count": 24,
+    "newCount": 1,
+    "status": "success"
+  },
+  {
+    "platform": "codeur",
+    "platformLabel": "Codeur.com",
     "scannedAt": "2026-11-27T18:05:08.049Z",
     "count": 35,
     "newCount": 35,

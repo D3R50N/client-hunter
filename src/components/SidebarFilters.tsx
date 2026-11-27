@@ -165,8 +165,8 @@ export function SidebarFilters({
           />
         </AccordionSection>
 
-        {/* Sites Français */}
-        <AccordionSection title="Sites Français">
+        {/* Sites */}
+        <AccordionSection title="Sites">
           <GreenCheckbox
             checked={selectedPlatform === 'all'}
             label="Tous les sites"
